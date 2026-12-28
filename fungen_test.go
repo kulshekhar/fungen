@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 )
 
@@ -287,8 +288,8 @@ func TestMapGeneration3(t *testing.T) {
 
 	expectedRaw := `
         // MapI is a method on stringList that takes a function of type string -> int and applies it to every member of stringList
-        func (l stringList) MapI(f func(string) int) intList {
-            l2 := make(intList, len(l))
+        func (l stringList) MapI(f func(string) int) IList {
+            l2 := make(IList, len(l))
             for i, t := range l {
                 l2[i] = f(t)
             }
@@ -365,9 +366,9 @@ func TestPMapGeneration3(t *testing.T) {
 
 	expectedRaw := `
         // PMapI is similar to MapI except that it executes the function on each member in parallel.
-        func (l stringList) PMapI(f func(string) int) intList {
+        func (l stringList) PMapI(f func(string) int) IList {
             wg := sync.WaitGroup{}
-            l2 := make(intList, len(l))
+            l2 := make(IList, len(l))
             for i, t := range l {
                 wg.Add(1)
                 go func(i int, t string) {
@@ -502,5 +503,23 @@ func TestPFilterMapGeneration(t *testing.T) {
 
 	if result != expected {
 		t.Fail()
+	}
+}
+
+func TestMapToAliasedValueType(t *testing.T) {
+	types := getTypeMap("*Node,Node:N")
+	methods := getMethodsMap("Map,PMap,FilterMap,PFilterMap")
+	src := f(generate("*Node", "NodeList", types, methods))
+	for method := range methods {
+		signature := "func (l NodeList) " + method + "N("
+		start := strings.Index(src, signature)
+		if start == -1 {
+			t.Errorf("missing %s", signature)
+			continue
+		}
+		line := strings.SplitN(src[start:], "\n", 2)[0]
+		if !strings.HasSuffix(line, ") NList {") {
+			t.Errorf("expected NList return type in %s", line)
+		}
 	}
 }
