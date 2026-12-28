@@ -146,11 +146,7 @@ func main() {
 	typeMap := getTypeMap(*types)
 
 	for k1, v1 := range typeMap {
-		if v1[:1] == "*" {
-			src += generate(k1, v1[1:]+"List", typeMap, methodsMap)
-		} else {
-			src += generate(k1, v1+"List", typeMap, methodsMap)
-		}
+		src += generate(k1, listTypeName(v1), typeMap, methodsMap)
 		src = f(src)
 	}
 
@@ -233,6 +229,10 @@ func getMethodsMap(methodsStr string) map[string]bool {
 	return result
 }
 
+func listTypeName(name string) string {
+	return strings.TrimPrefix(name, "*") + "List"
+}
+
 func generate(typeName, listname string, m map[string]string, methodsMap map[string]bool) string {
 	code := fmt.Sprintf(`
             
@@ -262,15 +262,10 @@ func generate(typeName, listname string, m map[string]string, methodsMap map[str
 }
 
 func getMapFunction(listName, typeName, targetType, targetTypeName string) string {
-	targetListName := targetType + "List"
-	if targetTypeName == "" {
-		targetListName = listName
-	} else if targetTypeName[:1] == "*" {
-		targetTypeName = targetTypeName[1:]
-	}
-
-	if targetListName[:1] == "*" {
-		targetListName = targetListName[1:]
+	targetListName := listName
+	if targetTypeName != "" {
+		targetListName = listTypeName(targetTypeName)
+		targetTypeName = strings.TrimPrefix(targetTypeName, "*")
 	}
 
 	return fmt.Sprintf(`
@@ -287,15 +282,10 @@ func getMapFunction(listName, typeName, targetType, targetTypeName string) strin
 }
 
 func getPMapFunction(listName, typeName, targetType, targetTypeName string) string {
-	targetListName := targetType + "List"
-	if targetTypeName == "" {
-		targetListName = listName
-	} else if targetTypeName[:1] == "*" {
-		targetTypeName = targetTypeName[1:]
-	}
-
-	if targetListName[:1] == "*" {
-		targetListName = targetListName[1:]
+	targetListName := listName
+	if targetTypeName != "" {
+		targetListName = listTypeName(targetTypeName)
+		targetTypeName = strings.TrimPrefix(targetTypeName, "*")
 	}
 
 	return fmt.Sprintf(`
@@ -491,14 +481,10 @@ func getFilterMapFunction(listName, typeName, targetType, targetTypeName string)
 	if targetTypeName == "" {
 		//there's no need for a FilterMap function for the same time as the filter function suffices
 		return ""
-	} else if targetTypeName[:1] == "*" {
-		targetTypeName = targetTypeName[1:]
 	}
 
-	targetListName := targetType + "List"
-	if targetListName[:1] == "*" {
-		targetListName = targetListName[1:]
-	}
+	targetListName := listTypeName(targetTypeName)
+	targetTypeName = strings.TrimPrefix(targetTypeName, "*")
 
 	return fmt.Sprintf(`
         // FilterMap%[4]s is a method on %[1]s that applies the filter(s) and map to the list members in a single loop and returns the resulting list.
@@ -526,14 +512,10 @@ func getPFilterMapFunction(listName, typeName, targetType, targetTypeName string
 	if targetTypeName == "" {
 		//there's no need for a PFilterMap function for the same time as the pfilter function suffices
 		return ""
-	} else if targetTypeName[:1] == "*" {
-		targetTypeName = targetTypeName[1:]
 	}
 
-	targetListName := targetType + "List"
-	if targetListName[:1] == "*" {
-		targetListName = targetListName[1:]
-	}
+	targetListName := listTypeName(targetTypeName)
+	targetTypeName = strings.TrimPrefix(targetTypeName, "*")
 
 	return fmt.Sprintf(`
         // PFilterMap%[4]s is similar to FilterMap%[4]s except that it executes the method on each member in parallel.
